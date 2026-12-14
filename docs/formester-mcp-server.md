@@ -254,7 +254,7 @@ Download and return the contents of a file attachment.
 
 ### Form tools
 
-`list_forms` and `create_form` require an **organization-wide token** (one not restricted to a single form: `Forms Access` left empty when creating an API token, or any OAuth/interactive-client connection). Every other form tool works on a specific form (`form_id`), so it also works with a single-form-restricted token, as long as that form matches.
+`list_forms` and `create_form` require an **organization-wide token** (one not restricted to a single form: `Forms Access` left empty when creating an API token, or any OAuth connection). Every other form tool works on a specific form (`form_id`), so it also works with a single-form-restricted token, as long as that form matches.
 
 #### `list_forms`
 
@@ -272,7 +272,7 @@ Starts AI-powered form creation from a natural-language description. Runs in the
 - **Required permission:** Create & Edit Forms
 - **Requires an organization-wide token**
 - Inputs: `form_description` (required), optional `form_fields` (specific fields/questions to include), `quiz_type` (e.g. `scored`, `personality`), `name`
-- Returns immediately with a `process_id` and a `preview_url`. Poll `get_job_status` with `job_type: "form_creation"` (typical duration 5–30s)
+- Returns immediately with `process_id`, `form_uuid`, `form_name` and `preview_url`. Use `form_uuid` as the `form_id` of the other tools. Poll `get_job_status` with `job_type: "form_creation"` (typical duration 5–30s)
 
 #### `get_form_data`
 
@@ -280,6 +280,7 @@ Returns the complete structure of a form: every page and field, with IDs and pro
 
 - **Required permission:** View Forms
 - Returns `pages`, `fields`, `total_pages`, `total_fields`, `published`, `has_unpublished_changes`, `preview_url`, `live_url`
+- Large forms come back in chunks with a `note`. Pass `page_id` to get one page's fields, or `after` (a field ID) to continue where the last chunk stopped
 - **Call this first** before any editing tool. You need the field and page IDs it returns
 
 #### Editing fields and pages
@@ -333,10 +334,10 @@ Updates a form's visual styling. Only the keys you provide are changed. Provide 
 - `stylings`: global properties:
   - **Colors** (hex): `background_color`, `form_color`, `font_color`, `description_font_color`, `option_font_color`, `selected_option_color`, `border_color`, `button_color`, `button_text_color`, `placeholder_color`, `placeholder_text_color`, `progress_color`, `link_color`, `answer_text_color`, `logo_box_color`
   - **Typography:** `font_family`; `font_size`, `answer_font_size`, `sublabel_font_size`, `description_font_size`, `option_font_size` (8–72); `label_font_weight`, `sublabel_font_weight`, `description_font_weight`, `option_font_weight` (100, 300, 400, 500, 600, 700 or 900)
-  - **Spacing and size:** `label_bottom_margin` (−16 to 48), `description_bottom_margin` (−8 to 48), `margin_top` (0 to 48), `margin_bottom` (−16 to 48), `form_vertical_padding`, `form_horizontal_padding`, `max_width`
+  - **Spacing and size:** `label_bottom_margin` (-16 to 48), `description_bottom_margin` (-8 to 48), `margin_top` (0 to 48), `margin_bottom` (-16 to 48), `form_vertical_padding`, `form_horizontal_padding`, `max_width`
   - **Other:** `background_brightness` (10–200), `logo_size` (20–200), `is_rtl_language`, `custom_css`
 - `page_stylings`: per-page layout: a list of `{ id, page_layout }` where `page_layout` is `full`, `left` or `right`
-- `custom_css` needs a plan that includes the Custom CSS feature; otherwise the call returns an error
+- `custom_css` needs a plan that includes the Custom CSS feature; otherwise the call returns an error. Call `get_form_styling` with `include_css_help: true` to get the list of CSS classes before writing it
 
 #### `get_form_rules`
 
@@ -361,7 +362,7 @@ Generic poller for background jobs started by `create_form`, `add_form_fields`, 
 - Inputs: `process_id` (from the tool that started the job) and `job_type`, one of `form_creation`, `field_create`, `field_update`, `rules_update`
 - Returns one of:
   - `in_progress`: still running
-  - `success`: job-specific result (e.g. the new form's `id`/`uuid`/`edit_url` for `form_creation`, or created/edited/deleted rules for `rules_update`)
+  - `success`: job-specific result (e.g. `form_name`, `preview_url`, `edit_url`, `field_labels` and `page_count` for `form_creation`, or created/edited/deleted rules for `rules_update`)
   - `failed`: with an `error` message
   - `not_found`: the `process_id` expired (jobs are retained ~15 minutes) or was never valid
 
@@ -409,12 +410,13 @@ Select only what your agent needs:
 **Building a form from scratch**
 
 ```
-1. create_form                       → start AI form creation, get a process_id
-2. get_job_status (form_creation)    → poll until success, get the new form_id
-3. get_form_data                     → inspect generated pages/fields
+1. create_form                       → start AI form creation, get a process_id and form_uuid
+2. get_job_status (form_creation)    → poll until success
+3. get_form_data (form_id = form_uuid) → inspect generated pages/fields
 4. add_form_fields / edit_form_fields → refine fields, as needed (poll get_job_status for field_create / field_update)
 5. set_form_styling                  → apply brand colors/fonts
 6. set_form_rules                    → add conditional logic
+   get_job_status (rules_update)    → poll until success
 7. form_publish (confirm: true)      → go live, after user confirmation
 ```
 
