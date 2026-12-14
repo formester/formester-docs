@@ -39,7 +39,7 @@ For scripts, automation, or clients that don't support OAuth:
    - **View Submissions** — read submission data and attachment metadata
    - **Update Submissions** — write custom fields back to submissions
    - **View Forms** — read form metadata, structure, styling, and rules
-   - **Create & Edit Forms** — create forms, edit fields/pages, update styling and rules, publish/unpublish
+   - **Create & Edit Forms** — create forms, edit fields and pages, update styling and rules, publish and unpublish
 7. Click **Create** and copy the token — it won't be shown again
 
 To revoke a token, click **Revoke** next to it on the same page.
@@ -280,39 +280,43 @@ Returns the complete structure of a form — every page and field, with IDs and 
 
 - **Required permission:** View Forms
 - Returns `pages`, `fields`, `total_pages`, `total_fields`, `published`, `has_unpublished_changes`, `preview_url`, `live_url`
-- **Call this first** before using `update_form_content` — you need the field/page IDs it returns to target `move_field`, `delete_fields`, `update_fields`, `rename_page`, `move_page`, and `delete_page`
+- **Call this first** before any editing tool — you need the field and page IDs it returns
 
-#### `update_form_content`
+#### Editing fields and pages
 
-Applies a single field or page operation to a form per call. This is the main editing tool for form structure.
+Each edit is its own tool. All of them need **Create & Edit Forms**, take the form's `form_id` (UUID), and save changes as a **draft only** — nothing is visible to respondents until `form_publish` is called.
 
-- **Required permission:** Create & Edit Forms
-- All changes are saved as a **draft only** — not visible to respondents until `form_publish` is called
-- One `action` per call, chosen from:
+| Tool | What it does | Sync/Async |
+|------|-------------|-----------|
+| `add_form_fields` | Adds fields to a page (`page_id`) from a natural-language `field_description`. Optional `position`. | Async (AI) — poll `get_job_status` with `job_type: "field_create"` |
+| `edit_form_fields` | Rewrites existing fields (`selected_field_ids`) per `field_description`. Requires `confirm: true`. | Async (AI) — poll `get_job_status` with `job_type: "field_update"` |
+| `move_form_field` | Moves one field (`field_id`) to a new `position`, on the same page or another. | Sync |
+| `delete_form_fields` | Permanently deletes `field_ids`. Requires `confirm: true`. Irreversible. | Sync |
+| `add_form_page` | Adds an empty page (`page_name`). Without a `position` it goes before the last (thank-you) page. | Sync |
+| `rename_form_page` | Renames `page_id` to `page_name`. | Sync |
+| `move_form_page` | Moves `page_id` to a new `position`. | Sync |
+| `delete_form_page` | Deletes `page_id` and all its fields. Requires `confirm: true`. Irreversible. | Sync |
 
-  | Action | Sync/Async | Notes |
-  |--------|-----------|-------|
-  | `create_fields` | Async (AI) | Adds fields to a page from a natural-language `field_description`. Poll `get_job_status` with `job_type: "field_create"`. |
-  | `update_fields` | Async (AI) | Rewrites existing fields (by `selected_field_ids`) per `field_description`. Requires `confirm: true`. Poll `job_type: "field_update"`. |
-  | `move_field` | Sync | Moves one field (`field_id`) to a new `position`; supports moving across pages. |
-  | `delete_fields` | Sync | Permanently deletes `field_ids`. Requires `confirm: true`. Irreversible. |
-  | `create_page` | Sync | Adds a new page (`page_name`). Use `position` to place it; omit to insert before the last page. |
-  | `rename_page` | Sync | Renames `page_id` to `page_name`. |
-  | `move_page` | Sync | Moves `page_id` to a new `position`. |
-  | `delete_page` | Sync | Deletes `page_id` and all its fields. Requires `confirm: true`. Irreversible. |
-
-- `position` shape: `{ direction: "before" | "after" | "page_start" | "page_end", reference_id: "..." }` — `before`/`after` reference a neighbouring field or page ID; `page_start`/`page_end` (fields only) reference a target page ID for cross-page moves.
-- After editing, tell the user changes are saved as a draft and ask whether to publish — only call `form_publish` if they confirm.
+- **Field `position`:** `{ direction, reference_id }`. `before` / `after` take a neighbouring field ID. `page_start` / `page_end` take a target page ID, for moving a field to another page.
+- **Page `position`:** `{ direction, reference_id }` with `direction` `before` or `after` and a neighbouring page ID.
+- After editing, tell the user the changes are saved as a draft and ask whether to publish — only call `form_publish` if they confirm.
 
 #### `form_publish`
 
-Publishes or unpublishes a form, controlling whether the live URL serves the current draft.
+Publishes a form: snapshots the current draft as the live version served at the form's public URL.
 
 - **Required permission:** Create & Edit Forms
-- `action: "publish"` snapshots the current draft as the live version (required after `update_form_content` edits to make them visible to respondents)
-- `action: "unpublish"` takes the form offline
-- Requires `confirm: true` — both actions change what respondents see
-- Archived forms are read-only and cannot be published/unpublished
+- Needed after any edit to make it visible to respondents
+- Requires `confirm: true`, because it changes what respondents see
+- Archived forms are read-only and cannot be published
+
+#### `unpublish_form`
+
+Takes a form offline, so its live URL stops serving it. The draft is kept; call `form_publish` to put it back.
+
+- **Required permission:** Create & Edit Forms
+- Requires `confirm: true`
+- Archived forms are read-only and cannot be unpublished
 
 #### `get_form_styling`
 
@@ -323,13 +327,16 @@ Returns the current visual styling of a form — colors, typography, layout, and
 
 #### `set_form_styling`
 
-Updates a form's visual styling.
+Updates a form's visual styling. Only the keys you provide are changed. Provide at least one of `stylings` or `page_stylings`.
 
 - **Required permission:** Create & Edit Forms
-- `stylings` — global properties: colors (hex), typography (`font_family`, font sizes/weights), spacing/margins, `max_width`, `background_brightness`, `logo_size`, `is_rtl_language`, `custom_css`. Only the keys you provide are changed.
-- `page_stylings` — per-page layout, e.g. `page_layout` (`full`, `left`, `right`) keyed by page `id`
-- Provide at least one of `stylings` or `page_stylings`
-- `custom_css` requires a plan that includes the Custom CSS feature — returns a `plan_feature_not_available` error otherwise
+- `stylings` — global properties:
+  - **Colors** (hex): `background_color`, `form_color`, `font_color`, `description_font_color`, `option_font_color`, `selected_option_color`, `border_color`, `button_color`, `button_text_color`, `placeholder_color`, `placeholder_text_color`, `progress_color`, `link_color`, `answer_text_color`, `logo_box_color`
+  - **Typography:** `font_family`; `font_size`, `answer_font_size`, `sublabel_font_size`, `description_font_size`, `option_font_size` (8–72); `label_font_weight`, `sublabel_font_weight`, `description_font_weight`, `option_font_weight` (100, 300, 400, 500, 600, 700 or 900)
+  - **Spacing and size:** `label_bottom_margin` (−16 to 48), `description_bottom_margin` (−8 to 48), `margin_top` (0 to 48), `margin_bottom` (−16 to 48), `form_vertical_padding`, `form_horizontal_padding`, `max_width`
+  - **Other:** `background_brightness` (10–200), `logo_size` (20–200), `is_rtl_language`, `custom_css`
+- `page_stylings` — per-page layout: a list of `{ id, page_layout }` where `page_layout` is `full`, `left` or `right`
+- `custom_css` needs a plan that includes the Custom CSS feature; otherwise the call returns an error
 
 #### `get_form_rules`
 
@@ -340,7 +347,7 @@ Lists a form's conditional logic rules (paginated) — each with id, conditions,
 
 #### `set_form_rules`
 
-Starts an AI-powered update of a form's conditional logic rules from a natural-language description (e.g. *"Hide the shipping address fields unless the user selects Delivery, and make the email field required on page 2"*). Runs in the background.
+Starts an AI-powered update of a form's conditional logic rules, from a natural-language `rules_description` of what to create, edit or delete (e.g. *"Hide the shipping address fields unless the user selects Delivery, and make the email field required on page 2"*). Runs in the background.
 
 - **Required permission:** Create & Edit Forms
 - Validates the resulting rule set and blocks the change if it would create conflicting rules
@@ -348,7 +355,7 @@ Starts an AI-powered update of a form's conditional logic rules from a natural-l
 
 #### `get_job_status`
 
-Generic poller for background jobs started by `create_form`, `update_form_content` (`create_fields`/`update_fields`), and `set_form_rules`.
+Generic poller for background jobs started by `create_form`, `add_form_fields`, `edit_form_fields`, and `set_form_rules`.
 
 - **Required permission:** View Forms
 - Inputs: `process_id` (from the tool that started the job) and `job_type` — one of `form_creation`, `field_create`, `field_update`, `rules_update`
@@ -405,19 +412,19 @@ Select only what your agent needs:
 1. create_form                       → start AI form creation, get a process_id
 2. get_job_status (form_creation)    → poll until success, get the new form_id
 3. get_form_data                     → inspect generated pages/fields
-4. update_form_content (create_fields, etc.) → refine fields, as needed
+4. add_form_fields / edit_form_fields → refine fields, as needed (poll get_job_status for field_create / field_update)
 5. set_form_styling                  → apply brand colors/fonts
 6. set_form_rules                    → add conditional logic
-7. form_publish (action: publish, confirm: true) → go live, after user confirmation
+7. form_publish (confirm: true)      → go live, after user confirmation
 ```
 
 **Editing an existing form**
 
 ```
 1. get_form_data                     → get current field/page IDs and publish status
-2. update_form_content                → one action per call (move/delete/create/update fields or pages)
-3. get_job_status (field_create/field_update) → poll if the action was AI-powered
-4. form_publish (action: publish, confirm: true) → publish the draft, after user confirmation
+2. add_form_fields, edit_form_fields, move_form_field, delete_form_fields, add_form_page, rename_form_page, move_form_page, delete_form_page → one change per call
+3. get_job_status (field_create/field_update) → poll if the change was AI-powered
+4. form_publish (confirm: true) → publish the draft, after user confirmation
 ```
 
 ---
