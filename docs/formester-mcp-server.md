@@ -38,8 +38,8 @@ For scripts, automation, or clients that don't support OAuth:
 6. **Permissions** — select what the token is allowed to do:
    - **View Submissions** — read submission data and attachment metadata
    - **Update Submissions** — write custom fields back to submissions
-   - **View Forms** — read form metadata, structure, styling, and rules
-   - **Create & Edit Forms** — create forms, edit fields and pages, update styling and rules, publish and unpublish
+   - **View Forms**: read form metadata, structure, styling, and rules
+   - **Create & Edit Forms**: create forms, edit fields and pages, update styling and rules, publish and unpublish
 7. Click **Create** and copy the token — it won't be shown again
 
 To revoke a token, click **Revoke** next to it on the same page.
@@ -254,7 +254,7 @@ Download and return the contents of a file attachment.
 
 ### Form tools
 
-Most form tools require an **organization-wide token** — one not restricted to a single form (`Forms Access` left empty when creating an API token, or any OAuth/interactive-client connection). Tools that operate on a specific form (`form_id`) also work with a single-form-restricted token, as long as that form matches.
+`list_forms` and `create_form` require an **organization-wide token** (one not restricted to a single form: `Forms Access` left empty when creating an API token, or any OAuth/interactive-client connection). Every other form tool works on a specific form (`form_id`), so it also works with a single-form-restricted token, as long as that form matches.
 
 #### `list_forms`
 
@@ -272,24 +272,24 @@ Starts AI-powered form creation from a natural-language description. Runs in the
 - **Required permission:** Create & Edit Forms
 - **Requires an organization-wide token**
 - Inputs: `form_description` (required), optional `form_fields` (specific fields/questions to include), `quiz_type` (e.g. `scored`, `personality`), `name`
-- Returns immediately with a `process_id` — poll `get_job_status` with `job_type: "form_creation"` (typical duration 5–30s)
+- Returns immediately with a `process_id` and a `preview_url`. Poll `get_job_status` with `job_type: "form_creation"` (typical duration 5–30s)
 
 #### `get_form_data`
 
-Returns the complete structure of a form — every page and field, with IDs and properties — plus publish status.
+Returns the complete structure of a form: every page and field, with IDs and properties, plus publish status.
 
 - **Required permission:** View Forms
 - Returns `pages`, `fields`, `total_pages`, `total_fields`, `published`, `has_unpublished_changes`, `preview_url`, `live_url`
-- **Call this first** before any editing tool — you need the field and page IDs it returns
+- **Call this first** before any editing tool. You need the field and page IDs it returns
 
 #### Editing fields and pages
 
-Each edit is its own tool. All of them need **Create & Edit Forms**, take the form's `form_id` (UUID), and save changes as a **draft only** — nothing is visible to respondents until `form_publish` is called.
+Each edit is its own tool. All of them need **Create & Edit Forms**, take the form's `form_id` (UUID), and save changes as a **draft only**. Nothing is visible to respondents until `form_publish` is called.
 
 | Tool | What it does | Sync/Async |
 |------|-------------|-----------|
-| `add_form_fields` | Adds fields to a page (`page_id`) from a natural-language `field_description`. Optional `position`. | Async (AI) — poll `get_job_status` with `job_type: "field_create"` |
-| `edit_form_fields` | Rewrites existing fields (`selected_field_ids`) per `field_description`. Requires `confirm: true`. | Async (AI) — poll `get_job_status` with `job_type: "field_update"` |
+| `add_form_fields` | Adds fields to a page (`page_id`) from a natural-language `field_description`. Optional `position`. | Async (AI): poll `get_job_status` with `job_type: "field_create"` |
+| `edit_form_fields` | Rewrites existing fields (`selected_field_ids`) per `field_description`. Requires `confirm: true`. | Async (AI): poll `get_job_status` with `job_type: "field_update"` |
 | `move_form_field` | Moves one field (`field_id`) to a new `position`, on the same page or another. | Sync |
 | `delete_form_fields` | Permanently deletes `field_ids`. Requires `confirm: true`. Irreversible. | Sync |
 | `add_form_page` | Adds an empty page (`page_name`). Without a `position` it goes before the last (thank-you) page. | Sync |
@@ -299,7 +299,7 @@ Each edit is its own tool. All of them need **Create & Edit Forms**, take the fo
 
 - **Field `position`:** `{ direction, reference_id }`. `before` / `after` take a neighbouring field ID. `page_start` / `page_end` take a target page ID, for moving a field to another page.
 - **Page `position`:** `{ direction, reference_id }` with `direction` `before` or `after` and a neighbouring page ID.
-- After editing, tell the user the changes are saved as a draft and ask whether to publish — only call `form_publish` if they confirm.
+- After editing, tell the user the changes are saved as a draft and ask whether to publish. Only call `form_publish` if they confirm.
 
 #### `form_publish`
 
@@ -320,7 +320,7 @@ Takes a form offline, so its live URL stops serving it. The draft is kept; call 
 
 #### `get_form_styling`
 
-Returns the current visual styling of a form — colors, typography, layout, and feature toggles — plus which plan-gated properties (e.g. `custom_css`) are available on the organization's plan.
+Returns the current visual styling of a form: colors, typography, layout, and feature toggles, plus which plan-gated properties (e.g. `custom_css`) are available on the organization's plan.
 
 - **Required permission:** View Forms
 - Call this before `set_form_styling` to see current values and valid property names
@@ -330,17 +330,17 @@ Returns the current visual styling of a form — colors, typography, layout, and
 Updates a form's visual styling. Only the keys you provide are changed. Provide at least one of `stylings` or `page_stylings`.
 
 - **Required permission:** Create & Edit Forms
-- `stylings` — global properties:
+- `stylings`: global properties:
   - **Colors** (hex): `background_color`, `form_color`, `font_color`, `description_font_color`, `option_font_color`, `selected_option_color`, `border_color`, `button_color`, `button_text_color`, `placeholder_color`, `placeholder_text_color`, `progress_color`, `link_color`, `answer_text_color`, `logo_box_color`
   - **Typography:** `font_family`; `font_size`, `answer_font_size`, `sublabel_font_size`, `description_font_size`, `option_font_size` (8–72); `label_font_weight`, `sublabel_font_weight`, `description_font_weight`, `option_font_weight` (100, 300, 400, 500, 600, 700 or 900)
   - **Spacing and size:** `label_bottom_margin` (−16 to 48), `description_bottom_margin` (−8 to 48), `margin_top` (0 to 48), `margin_bottom` (−16 to 48), `form_vertical_padding`, `form_horizontal_padding`, `max_width`
   - **Other:** `background_brightness` (10–200), `logo_size` (20–200), `is_rtl_language`, `custom_css`
-- `page_stylings` — per-page layout: a list of `{ id, page_layout }` where `page_layout` is `full`, `left` or `right`
+- `page_stylings`: per-page layout: a list of `{ id, page_layout }` where `page_layout` is `full`, `left` or `right`
 - `custom_css` needs a plan that includes the Custom CSS feature; otherwise the call returns an error
 
 #### `get_form_rules`
 
-Lists a form's conditional logic rules (paginated) — each with id, conditions, conjunction, actions, and visibility flag.
+Lists a form's conditional logic rules (paginated), each with id, conditions, conjunction, actions, and visibility flag.
 
 - **Required permission:** View Forms
 - `page` / `per_page` (max 100) for pagination
@@ -351,19 +351,19 @@ Starts an AI-powered update of a form's conditional logic rules, from a natural-
 
 - **Required permission:** Create & Edit Forms
 - Validates the resulting rule set and blocks the change if it would create conflicting rules
-- Returns immediately with a `process_id` — poll `get_job_status` with `job_type: "rules_update"` (typical duration 5–30s); the response includes `created_rules`, `edited_rules`, `deleted_rules`, `explanation`, and any conflict `warnings`
+- Returns immediately with a `process_id`. Poll `get_job_status` with `job_type: "rules_update"` (typical duration 5–30s); the response includes `created_rules`, `edited_rules`, `deleted_rules`, `explanation`, and any conflict `warnings`
 
 #### `get_job_status`
 
 Generic poller for background jobs started by `create_form`, `add_form_fields`, `edit_form_fields`, and `set_form_rules`.
 
 - **Required permission:** View Forms
-- Inputs: `process_id` (from the tool that started the job) and `job_type` — one of `form_creation`, `field_create`, `field_update`, `rules_update`
+- Inputs: `process_id` (from the tool that started the job) and `job_type`, one of `form_creation`, `field_create`, `field_update`, `rules_update`
 - Returns one of:
-  - `in_progress` — still running
-  - `success` — job-specific result (e.g. the new form's `id`/`uuid`/`edit_url` for `form_creation`, or created/edited/deleted rules for `rules_update`)
-  - `failed` — with an `error` message
-  - `not_found` — the `process_id` expired (jobs are retained ~15 minutes) or was never valid
+  - `in_progress`: still running
+  - `success`: job-specific result (e.g. the new form's `id`/`uuid`/`edit_url` for `form_creation`, or created/edited/deleted rules for `rules_update`)
+  - `failed`: with an `error` message
+  - `not_found`: the `process_id` expired (jobs are retained ~15 minutes) or was never valid
 
 ---
 
@@ -387,9 +387,9 @@ Select only what your agent needs:
 - **Support triage** — classify incoming requests by category and urgency, route automatically
 - **Lead qualification** — analyze contact form submissions, flag high-priority leads
 - **Survey analysis** — run sentiment analysis across all responses, tag themes, export insights
-- **Form generation from a brief** — turn a natural-language description into a fully built, styled form ready to publish
-- **Bulk rebranding** — restyle a set of forms to match new brand colors and fonts via `set_form_styling`
-- **Conditional logic authoring** — describe the desired behaviour in plain language and have `set_form_rules` generate and validate the rule set
+- **Form generation from a brief**: turn a natural-language description into a fully built, styled form ready to publish
+- **Bulk rebranding**: restyle a set of forms to match new brand colors and fonts via `set_form_styling`
+- **Conditional logic authoring**: describe the desired behaviour in plain language and have `set_form_rules` generate and validate the rule set
 
 ---
 

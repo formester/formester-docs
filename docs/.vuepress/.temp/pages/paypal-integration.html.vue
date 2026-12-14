@@ -17,7 +17,7 @@
 <h2 id="find-your-existing-paypal-client-id-and-secret-key" tabindex="-1"><a class="header-anchor" href="#find-your-existing-paypal-client-id-and-secret-key" aria-hidden="true">#</a> Find your Existing PayPal Client ID and Secret Key</h2>
 <p>If you need to access your existing PayPal Client ID and Secret Key, follow these steps:</p>
 <h3 id="step-1-log-in-to-the-paypal-developer-website" tabindex="-1"><a class="header-anchor" href="#step-1-log-in-to-the-paypal-developer-website" aria-hidden="true">#</a> Step 1: Log in to the PayPal Developer Website</h3>
-<p>Log in to the <a href="(https://developer.paypal.com/dashboard)">developer dashboard</a> to access your PayPal Client ID and Secret Key. This information is not available through your regular PayPal account.</p>
+<p>Log in to the <a href="https://developer.paypal.com/dashboard" target="_blank" rel="noopener noreferrer">developer dashboard<ExternalLinkIcon/></a> to access your PayPal Client ID and Secret Key. This information is not available through your regular PayPal account.</p>
 <h3 id="step-2-click-on-apps-credentials" tabindex="-1"><a class="header-anchor" href="#step-2-click-on-apps-credentials" aria-hidden="true">#</a> Step 2: Click on &quot;Apps &amp; Credentials&quot;</h3>
 <p>Under <a href="https://developer.paypal.com/dashboard/applications" target="_blank" rel="noopener noreferrer">Apps &amp; Credentials<ExternalLinkIcon/></a> select the name of the app for which you need to retrieve the Client ID and Secret Key.</p>
 <h3 id="step-3-retrieve-your-codes" tabindex="-1"><a class="header-anchor" href="#step-3-retrieve-your-codes" aria-hidden="true">#</a> Step 3: Retrieve Your Codes</h3>
@@ -27,7 +27,7 @@
 <h2 id="use-your-paypal-client-id-and-secret-key-to-integrate-with-formester" tabindex="-1"><a class="header-anchor" href="#use-your-paypal-client-id-and-secret-key-to-integrate-with-formester" aria-hidden="true">#</a> Use Your PayPal Client ID and Secret Key To Integrate with Formester</h2>
 <h3 id="step-1-go-to-the-formester-payments-section" tabindex="-1"><a class="header-anchor" href="#step-1-go-to-the-formester-payments-section" aria-hidden="true">#</a> Step 1: Go to the Formester Payments Section</h3>
 <p><img src="/assets/images/paypal-integration/formester_payments.png" alt="Formester Payments Page"></p>
-<p>Navigate to the Formester app and access the <a href="https://app.formester.com/payments" target="_blank" rel="noopener noreferrer">Payments section<ExternalLinkIcon/></a>. From the available payment options, choose PayPal as the preferred payment gateway.</p>
+<p>Navigate to the Formester app and access the <a href="https://app.formester.com/integrations" target="_blank" rel="noopener noreferrer">Payments section<ExternalLinkIcon/></a>. From the available payment options, choose PayPal as the preferred payment gateway.</p>
 <h3 id="step-2-fill-in-the-required-details" tabindex="-1"><a class="header-anchor" href="#step-2-fill-in-the-required-details" aria-hidden="true">#</a> Step 2: Fill in the required details</h3>
 <p><img src="/assets/images/paypal-integration/formester_paypal_integration.png" alt="Formester Payments Page"></p>
 <p>Provide your PayPal email address along with the Client ID and Secret Key you obtained earlier. This information will enable Formester to securely communicate with PayPal and process payments seamlessly.</p>
@@ -47,8 +47,8 @@
 <h3 id="step-3-configure-paypal-field" tabindex="-1"><a class="header-anchor" href="#step-3-configure-paypal-field" aria-hidden="true">#</a> Step 3: Configure PayPal Field</h3>
 <p><img src="/assets/images/paypal-integration/payment_configuration.png" alt="Payment Configuration"></p>
 <p>Select the PayPal field on your form to open the field settings. Provide the necessary details, such as the label, description, and payment amount. Customize the appearance and behavior of the PayPal field and form according to your preferences.</p>
-<h3 id="step-4-save-your-form" tabindex="-1"><a class="header-anchor" href="#step-4-save-your-form" aria-hidden="true">#</a> Step 4: Save Your Form</h3>
-<p>Once you have configured the PayPal field to your satisfaction, click on the &quot;Save&quot; button to save your form.</p>
+<h3 id="step-4-publish-your-form" tabindex="-1"><a class="header-anchor" href="#step-4-publish-your-form" aria-hidden="true">#</a> Step 4: Publish Your Form</h3>
+<p>Once you have configured the PayPal field to your satisfaction, click the <strong>Publish</strong> button in the top right corner to make your form live. Your changes are saved automatically as you build.</p>
 <p>Congratulations! Your Formester form is now set up to accept PayPal payments. When users fill out the form, they can make secure and hassle-free payments using the PayPal payment gateway. Enjoy the convenience of managing transactions and providing a smooth payment experience to your users!</p>
 </div></template>
 
