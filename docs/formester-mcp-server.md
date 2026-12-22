@@ -82,6 +82,12 @@ ChatGPT → Apps → Search for "Formester" → Connect. ChatGPT handles OAuth a
 
 ---
 
+### Perplexity
+
+Plugins → Add custom → Add MCP connector → Remote → enter a name and `https://app.formester.com/mcp` as the server URL, choose **OAuth** for authentication and **Streamable HTTP** for transport. Click **Connect** and approve the permissions in your browser. Custom connectors need a paid Perplexity plan.
+
+---
+
 ### VS Code (GitHub Copilot)
 
 **Via OAuth**
